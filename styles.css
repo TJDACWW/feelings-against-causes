@@ -1,0 +1,158 @@
+/* THEME VARIABLES */
+:root, body[data-theme="slate"] {
+    --bg-page: #111622;
+    --bg-panel: rgba(23, 30, 46, 0.92);
+    --bg-inset: rgba(11, 15, 25, 0.88);
+    --border-panel: #2b364d;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #4f46e5;
+    --accent-active: #4338ca;
+    --accent-text: #818cf8;
+    --score-bg: rgba(6, 78, 59, 0.7);
+    --score-border: rgba(16, 185, 129, 0.45);
+    --score-text: #6ee7b7;
+}
+body[data-theme="emerald"] {
+    --bg-page: #0a291f;
+    --bg-panel: rgba(13, 62, 46, 0.86);
+    --bg-inset: rgba(7, 34, 25, 0.88);
+    --border-panel: #19614a;
+    --text-main: #f0fdf4;
+    --text-muted: #a7f3d0;
+    --accent: #0d9488;
+    --accent-active: #0f766e;
+    --accent-text: #5eead4;
+    --score-bg: rgba(4, 47, 46, 0.85);
+    --score-border: rgba(45, 212, 191, 0.45);
+    --score-text: #99f6e4;
+}
+body[data-theme="purple"] {
+    --bg-page: #1c102b;
+    --bg-panel: rgba(45, 22, 74, 0.88);
+    --bg-inset: rgba(21, 11, 36, 0.88);
+    --border-panel: #58318a;
+    --text-main: #faf5ff;
+    --text-muted: #d8b4fe;
+    --accent: #9333ea;
+    --accent-active: #7e22ce;
+    --accent-text: #e879f9;
+    --score-bg: rgba(6, 78, 59, 0.7);
+    --score-border: rgba(52, 211, 153, 0.45);
+    --score-text: #6ee7b7;
+}
+body[data-theme="sunset"] {
+    --bg-page: #26101b;
+    --bg-panel: rgba(59, 22, 40, 0.88);
+    --bg-inset: rgba(31, 12, 22, 0.90);
+    --border-panel: #802d52;
+    --text-main: #fff1f2;
+    --text-muted: #fda4af;
+    --accent: #e11d48;
+    --accent-active: #be123c;
+    --accent-text: #fb7185;
+    --score-bg: rgba(6, 78, 59, 0.75);
+    --score-border: rgba(52, 211, 153, 0.45);
+    --score-text: #6ee7b7;
+}
+body[data-theme="parchment"] {
+    --bg-page: #e5dcc8;
+    --bg-panel: rgba(252, 248, 238, 0.94);
+    --bg-inset: rgba(220, 209, 186, 0.85);
+    --border-panel: #bfb091;
+    --text-main: #1c1917;
+    --text-muted: #57534e;
+    --accent: #2563eb;
+    --accent-active: #1d4ed8;
+    --accent-text: #1d4ed8;
+    --score-bg: #d1fae5;
+    --score-border: #10b981;
+    --score-text: #065f46;
+}
+
+html, body {
+    height: 100%;
+    height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+}
+body {
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    transition: background-color 0.3s ease, color 0.3s ease;
+    position: relative;
+}
+/* Subtle Paper Fibre Texture Overlay */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.065;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)'/%3E%3C/svg%3E");
+}
+
+.theme-panel {
+    background-color: var(--bg-panel);
+    border-color: var(--border-panel);
+    color: var(--text-main);
+}
+.theme-inset {
+    background-color: var(--bg-inset);
+    border-color: var(--border-panel);
+    color: var(--text-main);
+}
+.theme-btn-primary {
+    background-color: var(--accent);
+    color: #ffffff;
+}
+.theme-btn-primary:active {
+    background-color: var(--accent-active);
+}
+.theme-text { color: var(--text-main); }
+.theme-muted { color: var(--text-muted); }
+.theme-accent-text { color: var(--accent-text); }
+.theme-score-pill {
+    background-color: var(--score-bg);
+    border-color: var(--score-border);
+    color: var(--score-text);
+}
+
+.safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+.safe-top { padding-top: max(0.55rem, env(safe-area-inset-top)); }
+.card-press:active { transform: scale(0.96); }
+
+@keyframes cardDrawIn {
+    0% {
+        opacity: 0;
+        transform: translate(-42px, -28px) scale(0.72);
+        box-shadow: 0 0 24px var(--accent);
+    }
+    65% {
+        opacity: 1;
+        box-shadow: 0 0 14px var(--accent);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+}
+.animate-card-draw {
+    animation: cardDrawIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fan-card-slot {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    margin-top: -22px;
+    height: 44px;
+    width: 224px;
+    transform-origin: 15px 50%;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s;
+}
+@media (min-width: 380px) {
+    .fan-card-slot { width: 246px; }
+}
