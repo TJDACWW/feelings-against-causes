@@ -281,8 +281,19 @@ window.createRoom = function() {
         enterRoomUI();
         attachPresence(roomCode, myName);
         listenToRoom();
+    }).catch((err) => {
+        console.error(err);
+        alert("Could not create room. Please check your connection or database rules.");
     });
 };
+
+function finishJoin(hostStatus) {
+    isHost = hostStatus;
+    saveSession(myName, roomCode, isHost);
+    enterRoomUI();
+    attachPresence(roomCode, myName);
+    listenToRoom();
+}
 
 window.joinRoom = function() {
     myName = sanitizeName(document.getElementById('playerName').value);
@@ -290,37 +301,54 @@ window.joinRoom = function() {
     if(!myName || roomCode.length !== 4) return alert("Enter a valid name and a 4-letter room code!");
 
     const roomRef = ref(db, 'rooms/' + roomCode);
-    runTransaction(roomRef, (roomData) => {
-        if (!roomData) return;
-        if (!roomData.players) roomData.players = {};
-
-        if (!roomData.players[myName]) {
-            roomData.players[myName] = { score: 0, joinedAt: serverNow(), online: true };
-            if (roomData.phase !== 'lobby') {
-                if (!roomData.judgeOrder) roomData.judgeOrder = [];
-                if (!roomData.judgeOrder.includes(myName)) roomData.judgeOrder.push(myName);
-                const hSize = roomData.settings?.handSize || 5;
-                const { drawn, remainingDeck } = drawUniqueCardsFromRoom(roomData, hSize);
-                if (!roomData.hands) roomData.hands = {};
-                roomData.hands[myName] = drawn;
-                roomData.deck = remainingDeck;
-            }
-        } else {
-            roomData.players[myName].online = true;
-        }
-        return roomData;
-    }).then((result) => {
-        if (!result.committed || !result.snapshot.exists()) {
+    get(roomRef).then((snapshot) => {
+        if (!snapshot.exists()) {
             return alert("Room not found! Check the 4-letter code.");
         }
-        const data = result.snapshot.val();
-        isHost = data.host === myName;
-        saveSession(myName, roomCode, isHost);
-        enterRoomUI();
-        attachPresence(roomCode, myName);
-        listenToRoom();
-    }).catch(() => {
-        alert("Room not found! Check the 4-letter code.");
+
+        const existingData = snapshot.val();
+        const alreadyInRoom = !!(existingData.players && existingData.players[myName]);
+
+        if (alreadyInRoom) {
+            return update(ref(db, `rooms/${roomCode}/players/${myName}`), { online: true }).then(() => {
+                finishJoin(existingData.host === myName);
+            });
+        }
+
+        if (existingData.phase === 'lobby') {
+            return set(ref(db, `rooms/${roomCode}/players/${myName}`), {
+                score: 0,
+                joinedAt: serverNow(),
+                online: true
+            }).then(() => {
+                finishJoin(existingData.host === myName);
+            });
+        }
+
+        // Late joiner mid-game: fallback to existingData on cold-cache Pass 1
+        return runTransaction(roomRef, (roomData) => {
+            const baseData = roomData || existingData;
+            if (!baseData.players) baseData.players = {};
+            if (!baseData.players[myName]) {
+                baseData.players[myName] = { score: 0, joinedAt: serverNow(), online: true };
+                if (!baseData.judgeOrder) baseData.judgeOrder = [];
+                if (!baseData.judgeOrder.includes(myName)) baseData.judgeOrder.push(myName);
+                const hSize = baseData.settings?.handSize || 5;
+                const { drawn, remainingDeck } = drawUniqueCardsFromRoom(baseData, hSize);
+                if (!baseData.hands) baseData.hands = {};
+                baseData.hands[myName] = drawn;
+                baseData.deck = remainingDeck;
+            } else {
+                baseData.players[myName].online = true;
+            }
+            return baseData;
+        }).then((result) => {
+            const finalData = result.snapshot?.val() || existingData;
+            finishJoin(finalData.host === myName);
+        });
+    }).catch((err) => {
+        console.error(err);
+        alert("Could not join room. Please check your connection or database rules.");
     });
 };
 
