@@ -1,3 +1,28 @@
+/* ROOT FONT SCALING (Drives all rem-based sizing seamlessly) */
+html, html[data-text-size="normal"] {
+    font-size: 16px;
+}
+html[data-text-size="large"] {
+    font-size: 18px;
+}
+html[data-text-size="xlarge"] {
+    font-size: 20px;
+}
+@media (max-width: 375px) {
+    html, html[data-text-size="normal"] { font-size: 15px; }
+    html[data-text-size="large"] { font-size: 16.5px; }
+    html[data-text-size="xlarge"] { font-size: 18px; }
+}
+
+/* NEVER HYPHENATE WORDS */
+*, *::before, *::after {
+    hyphens: none;
+    -webkit-hyphens: none;
+    -ms-hyphens: none;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+
 /* THEME VARIABLES */
 :root, body[data-theme="slate"] {
     --bg-page: #111622;
@@ -127,12 +152,12 @@ body::before {
 @keyframes cardDrawIn {
     0% {
         opacity: 0;
-        transform: translate(-42px, -28px) scale(0.72);
-        box-shadow: 0 0 24px var(--accent);
+        transform: translate(-2.6rem, -1.75rem) scale(0.72);
+        box-shadow: 0 0 1.5rem var(--accent);
     }
     65% {
         opacity: 1;
-        box-shadow: 0 0 14px var(--accent);
+        box-shadow: 0 0 0.9rem var(--accent);
     }
     100% {
         opacity: 1;
@@ -143,16 +168,21 @@ body::before {
     animation: cardDrawIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Scaling rem-based Left-Fulcrum Fan Card */
 .fan-card-slot {
     position: absolute;
-    left: 8px;
+    left: 0.5rem;
     top: 50%;
-    margin-top: -22px;
-    height: 44px;
-    width: 224px;
-    transform-origin: 15px 50%;
+    margin-top: -1.4rem;
+    height: 2.8rem;
+    width: min(14.5rem, 70vw);
+    transform-origin: 1rem 50%;
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s;
 }
-@media (min-width: 380px) {
-    .fan-card-slot { width: 246px; }
+@media (min-width: 768px) {
+    .fan-card-slot {
+        width: 17.5rem;
+        height: 3rem;
+        margin-top: -1.5rem;
+    }
 }

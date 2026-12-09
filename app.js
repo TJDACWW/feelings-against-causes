@@ -145,7 +145,7 @@ function finaliseTurnResultsInData(roomData) {
 }
 
 // ==========================================
-// SESSION, PRESENCE, THEME & SOUND
+// SESSION, PRESENCE, THEME, TEXT SIZE & SOUND
 // ==========================================
 function saveSession(name, code, hostStatus) {
     try { localStorage.setItem('fac_session', JSON.stringify({ name, code, host: hostStatus })); } catch(e){}
@@ -205,10 +205,26 @@ function applyTheme(themeName) {
     document.getElementById('themeSelector').value = valid;
 }
 
+window.changeTextSize = function(size) {
+    try { localStorage.setItem('fac_text_size', size); } catch(e){}
+    applyTextSize(size);
+};
+function applyTextSize(size) {
+    const valid = ['normal', 'large', 'xlarge'].includes(size) ? size : 'normal';
+    document.documentElement.setAttribute('data-text-size', valid);
+    const sel = document.getElementById('textSizeSelector');
+    if (sel) sel.value = valid;
+}
+
 function initApp() {
     let savedTheme = 'slate';
-    try { savedTheme = localStorage.getItem('fac_theme') || 'slate'; } catch(e){}
+    let savedTextSize = 'normal';
+    try {
+        savedTheme = localStorage.getItem('fac_theme') || 'slate';
+        savedTextSize = localStorage.getItem('fac_text_size') || 'normal';
+    } catch(e){}
     applyTheme(savedTheme);
+    applyTextSize(savedTextSize);
 
     const soundOn = initSoundPreference();
     document.getElementById('soundToggleBtn').innerText = soundOn ? '🔊' : '🔇';
@@ -275,7 +291,7 @@ window.joinRoom = function() {
 
     const roomRef = ref(db, 'rooms/' + roomCode);
     runTransaction(roomRef, (roomData) => {
-        if (!roomData) return; // Abort cleanly if room doesn't exist
+        if (!roomData) return;
         if (!roomData.players) roomData.players = {};
 
         if (!roomData.players[myName]) {
@@ -438,8 +454,8 @@ function listenToRoom() {
         const dBtn = document.getElementById('deckModeToggleBtn');
         dBtn.innerText = allCardsMode ? 'All Cards' : 'Vote Theme';
         dBtn.className = allCardsMode
-            ? "px-2.5 py-1.5 rounded-lg font-black text-[11px] uppercase tracking-wide border transition bg-emerald-600 border-emerald-500 text-white"
-            : "px-2.5 py-1.5 rounded-lg font-black text-[11px] uppercase tracking-wide border transition theme-panel";
+            ? "px-2.5 py-1.5 rounded-lg font-black text-[11px] uppercase tracking-wide border transition bg-emerald-600 border-emerald-500 text-white shrink-0"
+            : "px-2.5 py-1.5 rounded-lg font-black text-[11px] uppercase tracking-wide border transition theme-panel shrink-0";
         document.getElementById('deckModeDesc').innerText = allCardsMode ? 'Use all scenario cards' : 'Vote 1 of 3 themes';
         dBtn.classList.toggle('opacity-70', !isHost);
         dBtn.classList.toggle('pointer-events-none', !isHost);
@@ -447,8 +463,8 @@ function listenToRoom() {
         const tBtn = document.getElementById('timerToggleBtn');
         tBtn.innerText = settings.timerEnabled ? 'ON' : 'OFF';
         tBtn.className = settings.timerEnabled
-            ? "px-3 py-1 rounded-lg font-black text-xs uppercase tracking-wider border transition bg-amber-500 border-amber-400 text-slate-950"
-            : "px-3 py-1 rounded-lg font-black text-xs uppercase tracking-wider border transition theme-panel";
+            ? "px-3 py-1.5 rounded-lg font-black text-xs uppercase tracking-wider border transition bg-amber-500 border-amber-400 text-slate-950 shrink-0"
+            : "px-3 py-1.5 rounded-lg font-black text-xs uppercase tracking-wider border transition theme-panel shrink-0";
         tBtn.classList.toggle('opacity-70', !isHost);
         tBtn.classList.toggle('pointer-events-none', !isHost);
 
@@ -475,7 +491,7 @@ function listenToRoom() {
             sortedPlayerNames.forEach(p => {
                 const online = isPlayerOnline(data, p);
                 const li = document.createElement('li');
-                li.className = `py-1 flex justify-between items-center ${online ? 'theme-text' : 'theme-muted opacity-60'}`;
+                li.className = `py-1.5 flex justify-between items-center gap-2 ${online ? 'theme-text' : 'theme-muted opacity-60'}`;
                 
                 const leftSpan = document.createElement('span');
                 leftSpan.innerHTML = `${online ? '🟢' : '🔴'} ${escHtml(p)} ${p === data.host ? '<span class="text-[10px] text-amber-500 font-bold">(Host)</span>' : ''}`;
@@ -484,13 +500,13 @@ function listenToRoom() {
                 if (isHost && p !== myName && !online) {
                     const kickBtn = document.createElement('button');
                     kickBtn.type = 'button';
-                    kickBtn.className = "text-[10px] font-bold bg-rose-600/80 text-white px-2 py-0.5 rounded card-press";
+                    kickBtn.className = "text-[10px] font-bold bg-rose-600/80 text-white px-2 py-0.5 rounded card-press shrink-0";
                     kickBtn.innerText = "Remove";
                     kickBtn.onclick = () => kickLobbyPlayer(p);
                     li.appendChild(kickBtn);
                 } else {
                     const statusSpan = document.createElement('span');
-                    statusSpan.className = "text-xs theme-muted font-mono";
+                    statusSpan.className = "text-xs theme-muted font-mono shrink-0";
                     statusSpan.innerText = online ? 'Ready' : 'Offline';
                     li.appendChild(statusSpan);
                 }
@@ -542,7 +558,7 @@ function listenToRoom() {
         }
 
         const blackObj = data.blackCard || { text: '', expected: 'ing' };
-        const formattedBlackCard = escHtml(blackObj.text || '').replace('_____', '<span class="inline-block min-w-[55px] border-b-2 border-indigo-400 text-indigo-300 px-1 text-center font-mono">_____</span>');
+        const formattedBlackCard = escHtml(blackObj.text || '').replace('_____', '<span class="inline-block min-w-[3.5rem] border-b-2 border-indigo-400 text-indigo-300 px-1 text-center font-mono">_____</span>');
         document.getElementById('blackCardText').innerHTML = formattedBlackCard;
 
         const judgeBadge = document.getElementById('judgeExpectedBadge');
@@ -556,7 +572,6 @@ function listenToRoom() {
             judgeBadge.className = "hidden";
         }
 
-        // Absent Judge Banner in 'playing' phase (visible to anyone if Judge left, or Host if needed)
         const absentPlayingBanner = document.getElementById('absentJudgePlayingBanner');
         const showPlayingRescue = (data.phase === 'playing') && (myName !== data.judge) && (judgeOffline || isHost);
         absentPlayingBanner.classList.toggle('hidden', !showPlayingRescue);
@@ -657,7 +672,6 @@ function listenToRoom() {
                 nextBtn.innerText = `Pass Judge Role to ${nextJudge} ➔`;
             }
 
-            // Anyone online can click nextTurnBtn if Judge disconnected!
             const canAdvance = (myName === data.judge) || judgeOffline;
             nextBtn.classList.toggle('hidden', !canAdvance);
             document.getElementById('waitingNextText').classList.toggle('hidden', canAdvance);
@@ -829,15 +843,15 @@ function renderCategoryVoteView(data) {
 
             const card = document.createElement(canBreakTie ? 'button' : 'div');
             if (canBreakTie) card.type = 'button';
-            card.className = `w-full p-3.5 rounded-2xl border-2 text-left flex justify-between items-center gap-2 transition ${
+            card.className = `w-full p-3.5 rounded-2xl border-2 text-left flex flex-col justify-between gap-2 transition ${
                 canBreakTie ? 'theme-inset hover:opacity-90 border-amber-500 card-press cursor-pointer' : 'theme-inset opacity-85'
             }`;
             card.innerHTML = `
                 <div class="min-w-0">
                     <p class="font-black text-sm theme-text">${escHtml(deck.title)}</p>
-                    <p class="text-[11px] theme-muted">${escHtml(deck.desc)} (${count} vote${count === 1 ? '' : 's'})</p>
+                    <p class="text-[11px] theme-muted mt-0.5">${escHtml(deck.desc)} (${count} vote${count === 1 ? '' : 's'})</p>
                 </div>
-                ${canBreakTie ? '<span class="bg-amber-500 text-slate-950 px-3 py-1 rounded-lg text-xs font-black uppercase shrink-0">Choose</span>' : ''}
+                ${canBreakTie ? '<span class="self-end bg-amber-500 text-slate-950 px-3 py-1 rounded-lg text-xs font-black uppercase">Choose</span>' : ''}
             `;
             if (canBreakTie) card.onclick = () => breakCategoryTie(catId);
             list.appendChild(card);
@@ -859,7 +873,7 @@ function renderCategoryVoteView(data) {
 
         const btn = document.createElement(myVote ? 'div' : 'button');
         if (!myVote) btn.type = 'button';
-        btn.className = `w-full p-3.5 rounded-2xl border-2 text-left flex justify-between items-center gap-2 transition ${
+        btn.className = `w-full p-3.5 rounded-2xl border-2 text-left flex md:flex-col justify-between md:items-start items-center gap-2 transition ${
             isMyVote
                 ? 'theme-inset border-emerald-500 ring-2 ring-emerald-500/30'
                 : myVote ? 'theme-inset opacity-75' : 'theme-inset border-white/15 card-press cursor-pointer'
@@ -867,9 +881,9 @@ function renderCategoryVoteView(data) {
         btn.innerHTML = `
             <div class="min-w-0">
                 <p class="font-black text-sm theme-text">${escHtml(deck.title)}</p>
-                <p class="text-[11px] theme-muted">${escHtml(deck.desc)}</p>
+                <p class="text-[11px] theme-muted mt-0.5">${escHtml(deck.desc)}</p>
             </div>
-            <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-black shrink-0 ${
+            <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-black shrink-0 md:self-end ${
                 isMyVote ? 'bg-emerald-600 text-white' : 'theme-panel border theme-accent-text'
             }">${isMyVote ? '✓ ' : ''}${count}</span>
         `;
@@ -935,7 +949,6 @@ window.startGame = function() {
     runTransaction(ref(db, 'rooms/' + roomCode), (roomData) => {
         if (!roomData) return;
         const players = roomData.players || {};
-        // Start with online players first in judgeOrder (keep offline in case they reconnect)
         const onlineNames = Object.keys(players)
             .filter(p => players[p]?.online !== false)
             .sort((a, b) => (players[a].joinedAt || 0) - (players[b].joinedAt || 0));
@@ -997,11 +1010,11 @@ function showActiveHandUI(alreadyExchanged) {
         if (alreadyExchanged) {
             swapBtn.disabled = true;
             swapBtn.innerText = "Swap Used";
-            swapBtn.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg opacity-40 theme-inset border cursor-not-allowed";
+            swapBtn.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg opacity-40 theme-inset border cursor-not-allowed shrink-0";
         } else {
             swapBtn.disabled = false;
             swapBtn.innerText = "↻ Swap Card";
-            swapBtn.className = "text-[11px] font-extrabold px-2.5 py-1 rounded-lg theme-inset theme-accent-text border transition card-press";
+            swapBtn.className = "text-[11px] font-extrabold px-2.5 py-1 rounded-lg theme-inset theme-accent-text border transition card-press shrink-0";
         }
     } else {
         document.getElementById('cardSelectedControls').classList.add('hidden');
@@ -1032,7 +1045,11 @@ function renderHandFan() {
     container.innerHTML = '';
 
     const N = currentHand.length;
-    container.className = N <= 3 ? "relative w-full h-44" : N <= 5 ? "relative w-full h-60" : "relative w-full h-[284px]";
+    container.className = N <= 3
+        ? "relative w-full h-[11.5rem] md:h-[13rem]"
+        : N <= 5
+            ? "relative w-full h-[15.5rem] md:h-[18.5rem]"
+            : "relative w-full h-[19.5rem] md:h-[23.5rem]";
 
     const maxSpread = N <= 1 ? 0 : N === 2 ? 12 : Math.min(33, N * 5.1);
     const selectedIdx = selectedBaseCard ? currentHand.indexOf(selectedBaseCard) : -1;
@@ -1055,11 +1072,11 @@ function renderHandFan() {
         btn.className = 'fan-card-slot text-left focus:outline-none';
         btn.style.zIndex = isSelected ? 40 : (idx + 1);
         btn.style.transform = isSelected
-            ? `rotate(${finalAngle.toFixed(1)}deg) translateX(26px) scale(1.06)`
+            ? `rotate(${finalAngle.toFixed(1)}deg) translateX(1.5rem) scale(1.06)`
             : `rotate(${finalAngle.toFixed(1)}deg)`;
 
         const face = document.createElement('div');
-        face.className = `w-full h-full rounded-xl shadow-lg border-2 flex items-center justify-between pl-6 pr-4 transition-colors ${
+        face.className = `w-full h-full rounded-xl shadow-lg border-2 flex items-center justify-between pl-6 pr-3.5 transition-colors ${
             isSelected
                 ? 'bg-indigo-50 text-indigo-950 border-indigo-500 ring-4 ring-indigo-500/40'
                 : 'bg-white text-slate-900 border-slate-300'
@@ -1134,7 +1151,6 @@ window.submitWithEnding = function(ending) {
         if (!roomData.submissions) roomData.submissions = {};
         roomData.submissions[myName] = { word: finalWord, base: baseToPlay, ending: ending };
 
-        // Check only ONLINE non-judge players so offline players never block the round!
         const onlineNonJudges = Object.keys(roomData.players || {})
             .filter(p => p !== roomData.judge && roomData.players[p]?.online !== false);
         if (onlineNonJudges.every(p => roomData.submissions[p])) {
@@ -1185,8 +1201,8 @@ function renderCrowdVoteView(data, judgeOffline) {
 
         const row = document.createElement('div');
         row.className = isCorrect
-            ? `bg-white text-slate-900 p-3 rounded-xl shadow-md border-2 ${isMyVote ? 'border-amber-500 ring-2 ring-amber-400/50' : 'border-slate-300'} flex justify-between items-center gap-2`
-            : "bg-orange-100 text-orange-950 p-3 rounded-xl shadow-md border-2 border-orange-500 flex justify-between items-center gap-2";
+            ? `bg-white text-slate-900 p-3 rounded-xl shadow-md border-2 ${isMyVote ? 'border-amber-500 ring-2 ring-amber-400/50' : 'border-slate-300'} flex flex-wrap justify-between items-center gap-2`
+            : "bg-orange-100 text-orange-950 p-3 rounded-xl shadow-md border-2 border-orange-500 flex flex-wrap justify-between items-center gap-2";
 
         const leftBox = document.createElement('div');
         leftBox.className = "flex flex-col items-start min-w-0";
@@ -1314,8 +1330,8 @@ function renderJudgeView(data) {
 
         const row = document.createElement('div');
         row.className = isCorrectEnding
-            ? `bg-white text-slate-900 p-3.5 rounded-xl shadow-md border-2 ${isMyPick ? 'border-emerald-500 ring-2 ring-emerald-400/50' : 'border-slate-300'} flex justify-between items-center gap-2`
-            : "bg-orange-100 text-orange-950 p-3.5 rounded-xl shadow-md border-2 border-orange-500 ring-2 ring-orange-500/40 flex justify-between items-center gap-2";
+            ? `bg-white text-slate-900 p-3.5 rounded-xl shadow-md border-2 ${isMyPick ? 'border-emerald-500 ring-2 ring-emerald-400/50' : 'border-slate-300'} flex flex-wrap justify-between items-center gap-2`
+            : "bg-orange-100 text-orange-950 p-3.5 rounded-xl shadow-md border-2 border-orange-500 ring-2 ring-orange-500/40 flex flex-wrap justify-between items-center gap-2";
 
         const leftBox = document.createElement('div');
         leftBox.className = "flex flex-col items-start min-w-0";
@@ -1389,7 +1405,6 @@ window.skipAbsentJudgeTurn = function() {
         const judgeOffline = !isPlayerOnline(roomData, roomData.judge);
         if (!judgeOffline && roomData.host !== myName) return;
 
-        // Pass turn immediately without consuming any submitted cards!
         const settings = roomData.settings || { rounds: 3, timerEnabled: false, timerSeconds: 60 };
         const { nextTurnIdx, nextRound, nextJudge } = getNextOnlineJudgeInfo(roomData);
 
@@ -1562,12 +1577,12 @@ function renderLeaderboard(players) {
     const sorted = Object.keys(players).sort((a, b) => (players[b].score || 0) - (players[a].score || 0));
     const medals = ['🥇', '🥈', '🥉'];
     list.innerHTML = sorted.map((p, idx) => `
-        <li class="p-3 rounded-xl flex justify-between items-center border ${idx === 0 ? 'bg-amber-500/20 border-amber-500' : 'theme-inset'}">
-            <span class="font-bold text-sm theme-text flex items-center gap-2">
+        <li class="p-3 rounded-xl flex justify-between items-center gap-2 border ${idx === 0 ? 'bg-amber-500/20 border-amber-500' : 'theme-inset'}">
+            <span class="font-bold text-sm theme-text flex items-center gap-2 min-w-0">
                 <span>${medals[idx] || `${idx + 1}.`}</span>
-                <span>${escHtml(p)}</span>
+                <span class="truncate">${escHtml(p)}</span>
             </span>
-            <span class="font-mono font-black text-emerald-500 text-sm">${players[p].score || 0} pts</span>
+            <span class="font-mono font-black text-emerald-500 text-sm shrink-0">${players[p].score || 0} pts</span>
         </li>
     `).join('');
 }
@@ -1578,7 +1593,6 @@ window.playAgain = function() {
         const hostOffline = !isPlayerOnline(roomData, roomData.host);
         if (roomData.host !== myName && !hostOffline) return;
 
-        // If original host left, promote first online player
         if (hostOffline) roomData.host = myName;
 
         Object.keys(roomData.players || {}).forEach(p => {
