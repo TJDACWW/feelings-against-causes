@@ -108,7 +108,7 @@ function finaliseTurnResultsInData(roomData) {
 
     const jPickName = roomData.judgePick;
     let judgeWinner = null;
-    if (jPickName && roomData.players?.[jPickName] && submissions[jPickName]) {
+    if (jPickName && roomData.players?.[jPickName] && submissions[jPickName]?.ending === expected) {
         roomData.players[jPickName].score = (roomData.players[jPickName].score || 0) + 5;
         judgeWinner = { name: jPickName, word: submissions[jPickName].word };
     }
@@ -325,7 +325,6 @@ window.joinRoom = function() {
             });
         }
 
-        // Late joiner mid-game: fallback to existingData on cold-cache Pass 1
         return runTransaction(roomRef, (roomData) => {
             const baseData = roomData || existingData;
             if (!baseData.players) baseData.players = {};
@@ -1385,15 +1384,18 @@ function renderJudgeView(data) {
                 chosenTag.innerText = "Your Pick ✓";
                 row.appendChild(chosenTag);
             }
-        } else {
+        } else if (isCorrectEnding) {
             const pickBtn = document.createElement('button');
             pickBtn.type = 'button';
-            pickBtn.className = isCorrectEnding
-                ? "bg-emerald-600 active:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-black tracking-wide uppercase transition shadow-sm card-press shrink-0"
-                : "bg-orange-500/30 text-orange-900 border border-orange-600/40 px-3 py-2 rounded-lg text-[10px] font-black tracking-wide uppercase transition card-press shrink-0";
+            pickBtn.className = "bg-emerald-600 active:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-black tracking-wide uppercase transition shadow-sm card-press shrink-0";
             pickBtn.innerText = "Pick";
             pickBtn.onclick = () => judgePickWinner(player);
             row.appendChild(pickBtn);
+        } else {
+            const invalidTag = document.createElement('span');
+            invalidTag.className = "bg-orange-500/20 text-orange-900 border border-orange-500/40 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase shrink-0";
+            invalidTag.innerText = "Ineligible";
+            row.appendChild(invalidTag);
         }
 
         container.appendChild(row);
@@ -1491,6 +1493,9 @@ window.judgePickWinner = function(winnerName) {
     runTransaction(ref(db, 'rooms/' + roomCode), (roomData) => {
         if (!roomData || roomData.phase !== 'judging' || roomData.judgePick) return;
         if (!roomData.players?.[winnerName] || !roomData.submissions?.[winnerName]) return;
+
+        const expected = roomData.blackCard?.expected || 'ing';
+        if (roomData.submissions[winnerName].ending !== expected) return;
 
         roomData.judgePick = winnerName;
         const eligible = getEligibleCrowdVoters(roomData);
@@ -1603,16 +1608,25 @@ window.nextTurn = function() {
 function renderLeaderboard(players) {
     const list = document.getElementById('finalLeaderboard');
     const sorted = Object.keys(players).sort((a, b) => (players[b].score || 0) - (players[a].score || 0));
+    const uniquePositiveScores = [...new Set(sorted.map(p => players[p].score || 0).filter(s => s > 0))];
     const medals = ['🥇', '🥈', '🥉'];
-    list.innerHTML = sorted.map((p, idx) => `
-        <li class="p-3 rounded-xl flex justify-between items-center gap-2 border ${idx === 0 ? 'bg-amber-500/20 border-amber-500' : 'theme-inset'}">
-            <span class="font-bold text-sm theme-text flex items-center gap-2 min-w-0">
-                <span>${medals[idx] || `${idx + 1}.`}</span>
-                <span class="truncate">${escHtml(p)}</span>
-            </span>
-            <span class="font-mono font-black text-emerald-500 text-sm shrink-0">${players[p].score || 0} pts</span>
-        </li>
-    `).join('');
+
+    list.innerHTML = sorted.map((p, idx) => {
+        const score = players[p].score || 0;
+        const tier = score > 0 ? uniquePositiveScores.indexOf(score) : -1;
+        const isFirstPlace = tier === 0;
+        const badge = (tier >= 0 && tier < 3) ? medals[tier] : `${idx + 1}.`;
+
+        return `
+            <li class="p-3 rounded-xl flex justify-between items-center gap-2 border ${isFirstPlace ? 'bg-amber-500/20 border-amber-500' : 'theme-inset'}">
+                <span class="font-bold text-sm theme-text flex items-center gap-2 min-w-0">
+                    <span>${badge}</span>
+                    <span class="truncate">${escHtml(p)}</span>
+                </span>
+                <span class="font-mono font-black text-emerald-500 text-sm shrink-0">${score} pts</span>
+            </li>
+        `;
+    }).join('');
 }
 
 window.playAgain = function() {
